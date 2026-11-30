@@ -6,8 +6,12 @@ import {
   appendToDailyNote,
   createCaptureNote,
   isVaultConfigured,
+  writeVaultFile,
 } from "@/lib/github-vault";
 import type { CaptureRouteResult } from "@/lib/types";
+
+const VIDEO_URL_RE =
+  /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/|tiktok\.com\/|instagram\.com\/(?:reel|reels|p)\/)[^\s<>"']+/gi;
 
 export async function POST(request: Request) {
   if (!(await isAuthenticated())) {
@@ -26,6 +30,43 @@ export async function POST(request: Request) {
       { ok: false, error: "Provide text or an image to capture." },
       { status: 400 }
     );
+  }
+
+  // Zero-token fast path: queue standalone YouTube/TikTok/Instagram Reels links directly
+  if (!body.imageBase64) {
+    const rawMatches = text.match(VIDEO_URL_RE) || [];
+    const videoUrls = Array.from(
+      new Set(rawMatches.map((u) => u.replace(/[.,);\]]+$/, "")))
+    );
+    let remainder = text;
+    for (const u of videoUrls) remainder = remainder.replace(u, "");
+    if (videoUrls.length > 0 && remainder.trim().length < 40) {
+      const queuedResults: CaptureRouteResult[] = [];
+      for (const url of videoUrls) {
+        const jobId = `vid_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const qPath = `raw-sources/video-queue/${jobId}.json`;
+        const payload = JSON.stringify(
+          { jobId, url, createdAt: new Date().toISOString(), status: "QUEUED" },
+          null,
+          2
+        );
+        const wRes = await writeVaultFile(
+          qPath,
+          payload,
+          `C.O.R.D. dashboard: queue video ${jobId}`
+        );
+        queuedResults.push({
+          actionType: "IDEA_NOTE",
+          title: url,
+          destinations: wRes.ok ? [`Video Queue (${qPath})`] : [],
+          status: wRes.ok ? "ok" : "partial",
+          message: wRes.ok
+            ? "Queued for zero-token video capture (yt-dlp + ffmpeg)"
+            : wRes.error || "Failed to queue video",
+        });
+      }
+      return NextResponse.json({ ok: true, results: queuedResults });
+    }
   }
 
   const items = await classifyCaptureWithGemini({
