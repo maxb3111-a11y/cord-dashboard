@@ -88,8 +88,12 @@ export interface DashboardData {
   };
 }
 
+export type CordCategory = "CAPTURE" | "ORGANIZE" | "REVIEW" | "DO";
+
 export interface ClassifiedItem {
   actionType: ActionType;
+  cordCategory?: CordCategory;
+  intent?: string;
   title: string;
   details: string;
   estimatedMinutes?: number;

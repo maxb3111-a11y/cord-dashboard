@@ -179,6 +179,8 @@ export async function createCaptureNote(params: {
   tags?: string[];
   rawText?: string;
   folder?: string;
+  cordCategory?: string;
+  intent?: string;
 }): Promise<{ ok: boolean; path: string; error?: string }> {
   const dateStr = getTodayDateStr();
   const timeStamp = new Date().toISOString().slice(11, 19).replace(/:/g, "");
@@ -198,6 +200,9 @@ export async function createCaptureNote(params: {
     `title: "${params.title.replace(/"/g, '\\"')}"`,
     `captured: "${dateStr}"`,
     `source: "C.O.R.D. Web Dashboard"`,
+    `cord_category: "${params.cordCategory || "CAPTURE"}"`,
+    ...(params.intent ? [`intent: "${params.intent.replace(/"/g, '\\"')}"`] : []),
+    "status: raw",
     "tags:",
     ...tagList.map((t) => `  - ${t.replace(/^#/, "")}`),
     "---",

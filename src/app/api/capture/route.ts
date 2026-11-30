@@ -110,6 +110,8 @@ export async function POST(request: Request) {
           tags: item.tags,
           rawText: text,
           folder: item.folder || "raw-sources/cord-captures",
+          cordCategory: item.cordCategory,
+          intent: item.intent,
         });
         if (vRes.ok) destinations.push(`Obsidian (${vRes.path})`);
         else if (vRes.error) errors.push(vRes.error);

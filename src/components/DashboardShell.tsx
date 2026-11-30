@@ -6,6 +6,7 @@ import {
   CheckSquare,
   BookOpen,
   Mail,
+  UtensilsCrossed,
   BookMarked,
   RefreshCw,
   Menu,
@@ -21,9 +22,10 @@ import { VaultWidget } from "./VaultWidget";
 import { GmailWidget } from "./GmailWidget";
 import { TidesWeatherWidget } from "./TidesWeatherWidget";
 import { MealsWidget, ScheduleWidget } from "./ScheduleMealsWidget";
+import { MealPlannerWidget } from "./MealPlannerWidget";
 import { SystemGuideWidget } from "./SystemGuideWidget";
 
-type SectionFilter = "overview" | "tasks" | "vault" | "comms" | "guide";
+type SectionFilter = "overview" | "tasks" | "vault" | "meals" | "comms" | "guide";
 
 export function DashboardShell({ authRequired }: { authRequired: boolean }) {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -71,6 +73,7 @@ export function DashboardShell({ authRequired }: { authRequired: boolean }) {
       badge: data?.tasks.length,
     },
     { id: "vault", label: "Obsidian Vault", icon: BookOpen },
+    { id: "meals", label: "Meal Planner", icon: UtensilsCrossed },
     {
       id: "comms",
       label: "Gmail & Schedule",
@@ -300,6 +303,8 @@ export function DashboardShell({ authRequired }: { authRequired: boolean }) {
                 onUpdated={() => loadDashboard(true)}
               />
             </div>
+          ) : section === "meals" ? (
+            <MealPlannerWidget onSaved={() => loadDashboard(true)} />
           ) : section === "comms" ? (
             <div className="grid gap-4 md:grid-cols-2">
               <GmailWidget items={data.gmail} />

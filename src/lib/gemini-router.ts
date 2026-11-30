@@ -22,6 +22,8 @@ Return ONLY valid JSON with shape:
   "items": [
     {
       "actionType": "TASK" | "EMAIL_DRAFT" | "EVENT" | "IDEA_NOTE" | "MEAL_PLAN",
+      "cordCategory": "CAPTURE" | "ORGANIZE" | "REVIEW" | "DO",
+      "intent": "short 2-4 word intent label",
       "title": "Short clean title (fix spelling/grammar)",
       "details": "Structured notes, email body, or event description",
       "estimatedMinutes": 5,
