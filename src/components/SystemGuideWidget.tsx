@@ -199,7 +199,9 @@ export function SystemGuideWidget() {
             </li>
             <li className="rounded-xl border border-slate-800 bg-[#0b0e14]/70 p-2.5">
               <span className="font-mono text-slate-200">MEAL_PLAN</span> →
-              Updates Today / Tomorrow meal slots
+              Updates Today / Tomorrow meal slots + logs under{" "}
+              <code className="font-mono">## Meals</code> in{" "}
+              <code className="font-mono">daily/YYYY-MM-DD.md</code>
             </li>
           </ul>
         </section>

@@ -106,12 +106,17 @@ export async function writeVaultFile(
   return { ok: true, path };
 }
 
-export function getTodayDateStr(): string {
+export function getDateStrWithOffset(dayOffset = 0): string {
   const now = new Date();
+  now.setDate(now.getDate() + dayOffset);
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+export function getTodayDateStr(): string {
+  return getDateStrWithOffset(0);
 }
 
 function buildNewDailyNote(dateStr: string): string {
@@ -136,6 +141,8 @@ effort_relationships:
 
 ## Events & Schedule
 
+## Meals
+
 ## Vault / Project Tasks Captured Today
 
 ## Wins & Notes
@@ -144,9 +151,10 @@ effort_relationships:
 
 export async function appendToDailyNote(
   sectionHeading: string,
-  bulletLine: string
+  bulletLine: string,
+  dayOffset = 0
 ): Promise<{ ok: boolean; path: string; error?: string }> {
-  const dateStr = getTodayDateStr();
+  const dateStr = getDateStrWithOffset(dayOffset);
   const path = `daily/${dateStr}.md`;
   const existing = await readVaultFile(path);
   let content = existing?.content || buildNewDailyNote(dateStr);

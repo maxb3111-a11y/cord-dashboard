@@ -117,15 +117,33 @@ export async function POST(request: Request) {
         destinations.push("Obsidian raw-sources/cord-captures/ (preview)");
       }
     } else if (item.actionType === "MEAL_PLAN") {
+      const mealDay = item.mealDay === "tomorrow" ? "tomorrow" : "today";
+      const mealSlot = item.mealSlot || "dinner";
+      const slotLabel =
+        mealSlot.charAt(0).toUpperCase() + mealSlot.slice(1).toLowerCase();
+
       const cordRes = await postCordAction("set_meal", {
         title: item.title,
-        mealDay: item.mealDay || "today",
-        mealSlot: item.mealSlot || "dinner",
+        mealDay,
+        mealSlot,
       });
       if (cordRes.ok) {
         destinations.push(cordRes.demo ? "Meal Plan (preview)" : "Meal Plan");
       } else if (cordRes.error) {
         errors.push(cordRes.error);
+      }
+
+      if (vaultLive) {
+        const dayOffset = mealDay === "tomorrow" ? 1 : 0;
+        const vRes = await appendToDailyNote(
+          "Meals",
+          `- **${slotLabel}:** ${item.title}`,
+          dayOffset
+        );
+        if (vRes.ok) destinations.push(`Obsidian (${vRes.path})`);
+        else if (vRes.error) errors.push(vRes.error);
+      } else {
+        destinations.push("Obsidian daily note (preview)");
       }
     }
 
