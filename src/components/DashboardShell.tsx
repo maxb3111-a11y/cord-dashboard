@@ -280,7 +280,10 @@ export function DashboardShell({ authRequired }: { authRequired: boolean }) {
               />
               <GmailWidget items={data.gmail} />
               <ScheduleWidget events={data.events} />
-              <MealsWidget meals={data.meals} />
+              <MealsWidget
+                meals={data.meals}
+                onUpdated={() => loadDashboard()}
+              />
             </div>
           ) : section === "tasks" ? (
             <div className="space-y-4">

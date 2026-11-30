@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAuthenticated } from "@/lib/auth";
 import { postCordAction } from "@/lib/cord-api";
+import { appendToDailyNote, isVaultConfigured } from "@/lib/github-vault";
 import {
   generateVaultMealPlan,
   saveMealPlanToObsidian,
@@ -14,14 +15,45 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    action?: "generate" | "save";
+    action?: "generate" | "save" | "update_slot";
     lockedDays?: Record<string, PlannedDay>;
     swapRequest?: { day: string; slot: "lunch" | "dinner"; note?: string };
     existingPlan?: WeeklyMealPlan | null;
     plan?: WeeklyMealPlan;
+    mealDay?: "today" | "tomorrow";
+    mealSlot?: "breakfast" | "lunch" | "dinner";
+    title?: string;
   };
 
   try {
+    if (body.action === "update_slot" && body.mealDay && body.mealSlot) {
+      const cleanTitle = String(body.title || "").trim();
+      const cordRes = await postCordAction("set_meal", {
+        title: cleanTitle || "Not planned",
+        mealDay: body.mealDay,
+        mealSlot: body.mealSlot,
+      });
+
+      let obsidianPath: string | undefined;
+      if (cleanTitle && isVaultConfigured()) {
+        const slotLabel =
+          body.mealSlot.charAt(0).toUpperCase() + body.mealSlot.slice(1);
+        const dayOffset = body.mealDay === "tomorrow" ? 1 : 0;
+        const vRes = await appendToDailyNote(
+          "Meals",
+          `- **${slotLabel}:** ${cleanTitle}`,
+          dayOffset
+        );
+        if (vRes.ok) obsidianPath = vRes.path;
+      }
+
+      return NextResponse.json({
+        ok: cordRes.ok,
+        obsidianPath,
+        error: cordRes.error,
+      });
+    }
+
     if (body.action === "save" && body.plan) {
       const saveRes = await saveMealPlanToObsidian(body.plan);
 

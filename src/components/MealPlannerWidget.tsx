@@ -95,6 +95,64 @@ export function MealPlannerWidget({ onSaved }: { onSaved: () => void }) {
     });
   }
 
+  function updateDayField(
+    dayName: string,
+    field: "lunch" | "dinner" | "batchNote",
+    value: string
+  ) {
+    setPlan((prev) => {
+      if (!prev) return prev;
+      const updatedDays = prev.days.map((d) =>
+        d.day === dayName ? { ...d, [field]: value } : d
+      );
+      return { ...prev, days: updatedDays };
+    });
+    setLockedDays((prev) => {
+      if (!prev[dayName]) return prev;
+      return {
+        ...prev,
+        [dayName]: { ...prev[dayName], [field]: value },
+      };
+    });
+  }
+
+  function handleStartBlankWeek() {
+    const today = new Date().toISOString().slice(0, 10);
+    setError(null);
+    setStatusMsg(null);
+    setUsedVault(false);
+    setLockedDays({});
+    setCheckedItems({});
+    setPlan({
+      weekLabel: `Week of ${today}`,
+      wasteSavingsNote: "Manual weekly plan — edit any lunch, dinner, or note and click Save to Obsidian.",
+      days: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ].map((day) => ({
+        day,
+        lunch: "",
+        dinner: "",
+        batchNote: "",
+        source: "vault",
+      })),
+      lidlShoppingList: [
+        { aisle: "1. Fruit & Veg (Produce)", items: [] },
+        { aisle: "2. Bakery", items: [] },
+        { aisle: "3. Meat, Fish & Meat-Free", items: [] },
+        { aisle: "4. Dairy & Chilled", items: [] },
+        { aisle: "5. Tins, Rice, Pasta & Cupboard", items: [] },
+        { aisle: "6. Frozen", items: [] },
+        { aisle: "7. Snacks / Sainsbury's Top-Up", items: [] },
+      ],
+    });
+  }
+
   async function handleSave() {
     if (!plan) return;
     setSaving(true);
@@ -171,6 +229,15 @@ export function MealPlannerWidget({ onSaved }: { onSaved: () => void }) {
                 <Sparkles className="h-3.5 w-3.5" />
               )}
               {plan ? "Regenerate Unlocked" : "Generate Weekly Plan"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleStartBlankWeek}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-[#141821] px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-cyan-400/40 hover:text-white active:scale-[0.97] disabled:opacity-50"
+            >
+              Manual Blank Week
             </button>
 
             {plan && (
@@ -303,16 +370,43 @@ export function MealPlannerWidget({ onSaved }: { onSaved: () => void }) {
 
                     <div className="grid gap-2 text-xs sm:grid-cols-2">
                       <div>
-                        <span className="font-mono text-[10px] uppercase text-slate-500">
+                        <label className="mb-0.5 block font-mono text-[10px] uppercase text-slate-500">
                           Lunch
-                        </span>
-                        <p className="text-slate-200">{d.lunch}</p>
+                        </label>
+                        <input
+                          type="text"
+                          value={d.lunch}
+                          placeholder="Add lunch..."
+                          onChange={(e) =>
+                            updateDayField(d.day, "lunch", e.target.value)
+                          }
+                          className="w-full rounded-lg border border-slate-800 bg-[#0b0e14] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-600 outline-none transition focus:border-cyan-400/50"
+                        />
                       </div>
                       <div>
-                        <span className="font-mono text-[10px] uppercase text-slate-500">
+                        <label className="mb-0.5 block font-mono text-[10px] uppercase text-slate-500">
                           Dinner
-                        </span>
-                        <p className="font-medium text-white">{d.dinner}</p>
+                        </label>
+                        <input
+                          type="text"
+                          value={d.dinner}
+                          placeholder="Add dinner..."
+                          onChange={(e) =>
+                            updateDayField(d.day, "dinner", e.target.value)
+                          }
+                          className="w-full rounded-lg border border-slate-800 bg-[#0b0e14] px-2.5 py-1.5 text-xs font-medium text-white placeholder-slate-600 outline-none transition focus:border-cyan-400/50"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <input
+                          type="text"
+                          value={d.batchNote}
+                          placeholder="Batch / leftover note (optional)..."
+                          onChange={(e) =>
+                            updateDayField(d.day, "batchNote", e.target.value)
+                          }
+                          className="w-full rounded-lg border border-transparent bg-slate-900/40 px-2.5 py-1 font-mono text-[11px] text-emerald-300 placeholder-slate-600 outline-none transition hover:border-slate-800 focus:border-emerald-400/40 focus:bg-[#0b0e14]"
+                        />
                       </div>
                     </div>
                   </div>
