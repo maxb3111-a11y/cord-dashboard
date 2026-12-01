@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAuthenticated } from "@/lib/auth";
 import { postCordAction } from "@/lib/cord-api";
 import { classifyCaptureWithGemini } from "@/lib/gemini-router";
+import { getPriorityMemoryPrompt } from "@/lib/priority-memory";
 import {
   appendToDailyNote,
   createCaptureNote,
@@ -69,10 +70,12 @@ export async function POST(request: Request) {
     }
   }
 
+  const priorityMemoryPrompt = await getPriorityMemoryPrompt();
   const items = await classifyCaptureWithGemini({
     text,
     imageBase64: body.imageBase64,
     imageMimeType: body.imageMimeType,
+    priorityMemoryPrompt,
   });
 
   const results: CaptureRouteResult[] = [];

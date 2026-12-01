@@ -117,6 +117,10 @@ export function QuickCaptureCard({ onCaptured }: Props) {
           rows={3}
           value={text}
           onChange={(e) => setText(e.target.value)}
+          spellCheck={true}
+          lang="en-GB"
+          autoCorrect="on"
+          autoCapitalize="sentences"
           placeholder='Drop a task, email to draft, calendar event, meal plan, link, or screenshot... e.g. "Email Sam about Brighton marina renewal tomorrow 10am"'
           className="w-full resize-none rounded-xl border border-slate-700/60 bg-[#0b0e14]/90 p-3.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/15"
         />

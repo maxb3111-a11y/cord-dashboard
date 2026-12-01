@@ -97,6 +97,7 @@ export function TasksWidget({
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
   const [tab, setTab] = useState<"active" | "waiting">("active");
   const [expanded, setExpanded] = useState(false);
+  const [learnNote, setLearnNote] = useState<string | null>(null);
 
   useEffect(() => {
     setTasks(initialTasks);
@@ -121,17 +122,34 @@ export function TasksWidget({
     const newIdx = tasks.findIndex((t) => t.id === over.id);
     if (oldIdx === -1 || newIdx === -1) return;
 
+    const movedItem = tasks[oldIdx];
     const reordered = arrayMove(tasks, oldIdx, newIdx);
     setTasks(reordered);
 
-    await fetch("/api/tasks", {
+    const res = await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "reorder",
         orderedIds: reordered.map((t) => t.id),
+        movedTask: movedItem
+          ? {
+              title: movedItem.title,
+              fromRank: oldIdx + 1,
+              toRank: newIdx + 1,
+            }
+          : undefined,
       }),
     });
+    if (res.ok) {
+      const json = await res.json().catch(() => ({}));
+      if (json.learned) {
+        setLearnNote(
+          `Learned priority preference (#${oldIdx + 1} → #${newIdx + 1})`
+        );
+        setTimeout(() => setLearnNote(null), 3500);
+      }
+    }
   }
 
   async function handleComplete(taskId: string) {
@@ -243,7 +261,11 @@ export function TasksWidget({
       )}
 
       <p className="mt-3 font-mono text-[11px] text-slate-500">
-        Drag handles to reprioritise · synced with Google Tasks
+        {learnNote ? (
+          <span className="text-emerald-300">{learnNote}</span>
+        ) : (
+          "Drag handles to reprioritise · AI learns your order for future tasks"
+        )}
       </p>
     </section>
   );

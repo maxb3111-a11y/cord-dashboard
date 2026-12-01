@@ -4,6 +4,7 @@ export async function classifyCaptureWithGemini(params: {
   text: string;
   imageBase64?: string;
   imageMimeType?: string;
+  priorityMemoryPrompt?: string;
 }): Promise<ClassifiedItem[]> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const text = params.text.trim();
@@ -39,12 +40,13 @@ Return ONLY valid JSON with shape:
 }
 
 Rules:
+- Automatically fix spelling, typos, and grammar mistakes in titles and details (UK English).
 - TASK: Actionable to-do items. Start with a strong verb.
 - EMAIL_DRAFT: Any email to write or reply to. Draft a crisp, natural body in details.
 - EVENT: Meetings, appointments, or time-bound plans.
 - IDEA_NOTE: Reference links, ideas, research notes, or anything to store in Obsidian.
 - MEAL_PLAN: Food planned for breakfast, lunch, or dinner.
-
+${params.priorityMemoryPrompt || ""}
 User input:
 ${text || "Analyze the attached screenshot and extract all tasks, events, email drafts, or notes."}`;
 
