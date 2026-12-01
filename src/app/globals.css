@@ -99,3 +99,34 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(34, 211, 238, 0.45);
 }
+
+/* Zero-JS GPU-composited micro-animations (replaces Framer Motion overhead) */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sparkBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.2);
+  }
+}
+
+.animate-fade-slide-in {
+  animation: fadeSlideIn 180ms ease-out both;
+}
+
+.animate-spark {
+  animation: sparkBurst 340ms ease-out forwards;
+}

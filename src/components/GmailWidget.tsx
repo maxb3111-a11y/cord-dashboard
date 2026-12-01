@@ -1,9 +1,10 @@
 "use client";
 
+import { memo } from "react";
 import { Mail, FileEdit } from "lucide-react";
 import type { GmailItem } from "@/lib/types";
 
-export function GmailWidget({ items }: { items: GmailItem[] }) {
+export const GmailWidget = memo(function GmailWidget({ items }: { items: GmailItem[] }) {
   return (
     <section className="bento-card area-gmail flex flex-col p-5">
       <div className="mb-3 flex items-center justify-between">
@@ -54,4 +55,4 @@ export function GmailWidget({ items }: { items: GmailItem[] }) {
       )}
     </section>
   );
-}
+});

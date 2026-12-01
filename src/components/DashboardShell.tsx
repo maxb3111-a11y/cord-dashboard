@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   LayoutGrid,
   CheckSquare,
@@ -22,8 +23,26 @@ import { VaultWidget } from "./VaultWidget";
 import { GmailWidget } from "./GmailWidget";
 import { TidesWeatherWidget } from "./TidesWeatherWidget";
 import { MealsWidget, ScheduleWidget } from "./ScheduleMealsWidget";
-import { MealPlannerWidget } from "./MealPlannerWidget";
-import { SystemGuideWidget } from "./SystemGuideWidget";
+
+const MealPlannerWidget = dynamic(
+  () => import("./MealPlannerWidget").then((m) => m.MealPlannerWidget),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bento-card h-64 animate-pulse bg-slate-900/50" />
+    ),
+  }
+);
+
+const SystemGuideWidget = dynamic(
+  () => import("./SystemGuideWidget").then((m) => m.SystemGuideWidget),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bento-card h-64 animate-pulse bg-slate-900/50" />
+    ),
+  }
+);
 
 type SectionFilter = "overview" | "tasks" | "vault" | "meals" | "comms" | "guide";
 
@@ -97,8 +116,20 @@ export function DashboardShell({ authRequired }: { authRequired: boolean }) {
 
   useEffect(() => {
     loadDashboard();
-    const interval = setInterval(() => loadDashboard(), 60_000);
-    return () => clearInterval(interval);
+    // Visibility-aware polling: pause when phone screen is off or tab is backgrounded
+    const interval = setInterval(() => {
+      if (!document.hidden) loadDashboard();
+    }, 60_000);
+
+    const handleVisibility = () => {
+      if (!document.hidden) loadDashboard();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [loadDashboard]);
 
   async function handleLogout() {

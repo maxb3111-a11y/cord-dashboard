@@ -6,7 +6,31 @@ import {
   isVaultConfigured,
   readVaultFile,
 } from "@/lib/github-vault";
-import type { DashboardData } from "@/lib/types";
+import type { DashboardData, VaultNotePreview } from "@/lib/types";
+
+// Lightweight 60s server-side cache for slow-changing vault index/home files
+const STATIC_VAULT_TTL_MS = 60_000;
+let cachedStaticVault: {
+  at: number;
+  wikiIndex: VaultNotePreview | null;
+  homeNote: VaultNotePreview | null;
+} | null = null;
+
+async function readStaticVaultFiles() {
+  const now = Date.now();
+  if (cachedStaticVault && now - cachedStaticVault.at < STATIC_VAULT_TTL_MS) {
+    return {
+      wikiIndex: cachedStaticVault.wikiIndex,
+      homeNote: cachedStaticVault.homeNote,
+    };
+  }
+  const [wikiIndex, homeNote] = await Promise.all([
+    readVaultFile("wiki/index.md"),
+    readVaultFile("Home.md"),
+  ]);
+  cachedStaticVault = { at: now, wikiIndex, homeNote };
+  return { wikiIndex, homeNote };
+}
 
 export async function GET() {
   if (!(await isAuthenticated())) {
@@ -14,12 +38,12 @@ export async function GET() {
   }
 
   const dailyPath = `daily/${getTodayDateStr()}.md`;
-  const [cordRes, dailyNote, wikiIndex, homeNote] = await Promise.all([
+  const [cordRes, dailyNote, staticVault] = await Promise.all([
     fetchCordData(),
     readVaultFile(dailyPath),
-    readVaultFile("wiki/index.md"),
-    readVaultFile("Home.md"),
+    readStaticVaultFiles(),
   ]);
+  const { wikiIndex, homeNote } = staticVault;
 
   const vaultConnected = isVaultConfigured();
 
@@ -60,5 +84,9 @@ export async function GET() {
     },
   };
 
-  return NextResponse.json(payload);
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control": "private, max-age=10, stale-while-revalidate=60",
+    },
+  });
 }

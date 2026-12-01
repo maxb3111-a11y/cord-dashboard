@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   DndContext,
   PointerSensor,
@@ -74,20 +73,12 @@ function SortableTaskRow({
   };
 
   return (
-    <motion.div
+    <div
       ref={setNodeRef}
       style={style}
-      layout
-      initial={{ opacity: 0, y: 4 }}
-      animate={{
-        opacity: completing ? 0.65 : 1,
-        scale: completing ? 0.985 : 1,
-        y: 0,
-      }}
-      exit={{ opacity: 0, x: 24, scale: 0.96, transition: { duration: 0.18, ease: "easeOut" } }}
-      className={`group relative flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition duration-150 ${
+      className={`group relative flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-all duration-200 ${
         completing
-          ? "border-emerald-400/60 bg-emerald-500/15"
+          ? "translate-x-4 scale-[0.97] border-emerald-400/60 bg-emerald-500/15 opacity-60"
           : isDragging
             ? "z-20 border-cyan-400/60 bg-[#1a2232] shadow-xl shadow-cyan-500/10"
             : "border-slate-800/80 bg-[#0b0e14]/70 hover:border-slate-700"
@@ -119,20 +110,23 @@ function SortableTaskRow({
             <Check className="h-3.5 w-3.5 stroke-[3]" />
           </button>
 
-          {/* GPU-composited celebratory spark burst */}
+          {/* Pure CSS GPU-composited celebratory spark burst (0 kB JS) */}
           {completing &&
             SPARK_ANGLES.map((deg, i) => {
               const rad = (deg * Math.PI) / 180;
-              const dx = Math.cos(rad) * 20;
-              const dy = Math.sin(rad) * 20;
+              const dx = `${Math.cos(rad) * 20}px`;
+              const dy = `${Math.sin(rad) * 20}px`;
               return (
-                <motion.span
+                <span
                   key={deg}
-                  initial={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-                  animate={{ opacity: 0, x: dx, y: dy, scale: 0.2 }}
-                  transition={{ duration: 0.34, ease: "easeOut" }}
-                  style={{ backgroundColor: SPARK_COLORS[i % SPARK_COLORS.length] }}
-                  className="pointer-events-none absolute h-1.5 w-1.5 rounded-full"
+                  style={
+                    {
+                      backgroundColor: SPARK_COLORS[i % SPARK_COLORS.length],
+                      "--tx": dx,
+                      "--ty": dy,
+                    } as CSSProperties
+                  }
+                  className="animate-spark pointer-events-none absolute h-1.5 w-1.5 rounded-full"
                 />
               );
             })}
@@ -181,7 +175,7 @@ function SortableTaskRow({
           #{rank}
         </span>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -395,20 +389,12 @@ export function TasksWidget({
       </div>
 
       {/* Achievement Banner */}
-      <AnimatePresence>
-        {achievement && (
-          <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-purple-500/15 px-3 py-2 text-xs font-medium text-emerald-200"
-          >
-            <Sparkles className="h-4 w-4 shrink-0 text-emerald-300" />
-            <span className="truncate">{achievement}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {achievement && (
+        <div className="animate-fade-slide-in mb-3 flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-purple-500/15 px-3 py-2 text-xs font-medium text-emerald-200">
+          <Sparkles className="h-4 w-4 shrink-0 text-emerald-300" />
+          <span className="truncate">{achievement}</span>
+        </div>
+      )}
 
       {tab === "active" ? (
         tasks.length === 0 ? (
@@ -426,19 +412,17 @@ export function TasksWidget({
               strategy={verticalListSortingStrategy}
             >
               <div className="space-y-2">
-                <AnimatePresence initial={false}>
-                  {visibleTasks.map((task, idx) => (
-                    <SortableTaskRow
-                      key={task.id}
-                      task={task}
-                      rank={idx + 1}
-                      completing={Boolean(completingIds[task.id])}
-                      onComplete={handleComplete}
-                      onScheduleToday={handleScheduleToday}
-                      scheduledTime={scheduledMap[task.id]}
-                    />
-                  ))}
-                </AnimatePresence>
+                {visibleTasks.map((task, idx) => (
+                  <SortableTaskRow
+                    key={task.id}
+                    task={task}
+                    rank={idx + 1}
+                    completing={Boolean(completingIds[task.id])}
+                    onComplete={handleComplete}
+                    onScheduleToday={handleScheduleToday}
+                    scheduledTime={scheduledMap[task.id]}
+                  />
+                ))}
               </div>
             </SortableContext>
           </DndContext>

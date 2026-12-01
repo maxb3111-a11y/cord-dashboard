@@ -1,44 +1,18 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { isAuthenticated, isAuthEnabled } from "@/lib/auth";
 import { DashboardShell } from "@/components/DashboardShell";
-import { PasscodeGate } from "@/components/PasscodeGate";
+import { PasscodeClientWrapper } from "@/components/PasscodeClientWrapper";
 
-export default function HomePage() {
-  const [status, setStatus] = useState<{
-    checked: boolean;
-    authenticated: boolean;
-    authRequired: boolean;
-  }>({ checked: false, authenticated: false, authRequired: false });
+export const dynamic = "force-dynamic";
 
-  useEffect(() => {
-    fetch("/api/auth", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) =>
-        setStatus({
-          checked: true,
-          authenticated: Boolean(d.authenticated),
-          authRequired: Boolean(d.authRequired),
-        })
-      )
-      .catch(() =>
-        setStatus({ checked: true, authenticated: true, authRequired: false })
-      );
-  }, []);
+export default async function HomePage() {
+  const [authenticated, authRequired] = await Promise.all([
+    isAuthenticated(),
+    Promise.resolve(isAuthEnabled()),
+  ]);
 
-  if (!status.checked) {
-    return <div className="min-h-screen bg-[#0b0e14]" />;
+  if (!authenticated) {
+    return <PasscodeClientWrapper />;
   }
 
-  if (!status.authenticated) {
-    return (
-      <PasscodeGate
-        onSuccess={() =>
-          setStatus((s) => ({ ...s, authenticated: true }))
-        }
-      />
-    );
-  }
-
-  return <DashboardShell authRequired={status.authRequired} />;
+  return <DashboardShell authRequired={authRequired} />;
 }

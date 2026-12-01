@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion } from "framer-motion";
 import {
   ImagePlus,
   Loader2,
@@ -79,12 +78,7 @@ export function QuickCaptureCard({ onCaptured }: Props) {
   }
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className="bento-card area-capture p-5"
-    >
+    <section className="bento-card area-capture animate-fade-slide-in p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-400/25">
@@ -212,6 +206,6 @@ export function QuickCaptureCard({ onCaptured }: Props) {
           ))}
         </div>
       )}
-    </motion.section>
+    </section>
   );
 }

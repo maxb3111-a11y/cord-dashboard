@@ -1,9 +1,10 @@
 "use client";
 
+import { memo } from "react";
 import { Waves, Wind, Thermometer } from "lucide-react";
 import type { WeatherTides } from "@/lib/types";
 
-export function TidesWeatherWidget({ weather }: { weather: WeatherTides }) {
+export const TidesWeatherWidget = memo(function TidesWeatherWidget({ weather }: { weather: WeatherTides }) {
   const hourly = weather.hourly && weather.hourly.length >= 6 ? weather.hourly : null;
   const nowHour = new Date().getHours();
 
@@ -120,4 +121,4 @@ export function TidesWeatherWidget({ weather }: { weather: WeatherTides }) {
       </div>
     </section>
   );
-}
+});
