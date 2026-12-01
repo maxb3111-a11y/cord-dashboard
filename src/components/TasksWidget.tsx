@@ -17,17 +17,23 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, GripVertical, Zap, Hourglass } from "lucide-react";
+import { Check, GripVertical, Zap, Hourglass, CalendarPlus, Loader2 } from "lucide-react";
 import type { TaskItem } from "@/lib/types";
 
 function SortableTaskRow({
   task,
   rank,
   onComplete,
+  onScheduleToday,
+  scheduling,
+  scheduledTime,
 }: {
   task: TaskItem;
   rank: number;
   onComplete: (id: string) => void;
+  onScheduleToday: (task: TaskItem) => void;
+  scheduling: boolean;
+  scheduledTime?: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: task.id });
@@ -74,9 +80,38 @@ function SortableTaskRow({
         <span className="truncate text-sm text-slate-100">{task.title}</span>
       </div>
 
-      <span className="shrink-0 rounded-full border border-slate-800 bg-[#141821] px-2 py-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
-        #{rank}
-      </span>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onScheduleToday(task)}
+          disabled={scheduling || Boolean(scheduledTime)}
+          title="Add to Today's Schedule"
+          aria-label={`Add ${task.title} to today's schedule`}
+          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[10px] transition active:scale-[0.95] ${
+            scheduledTime
+              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+              : "border-slate-800 bg-[#141821] text-slate-400 hover:border-purple-400/50 hover:text-purple-200"
+          }`}
+        >
+          {scheduling ? (
+            <Loader2 className="h-3 w-3 animate-spin text-purple-400" />
+          ) : scheduledTime ? (
+            <>
+              <Check className="h-3 w-3" />
+              {scheduledTime}
+            </>
+          ) : (
+            <>
+              <CalendarPlus className="h-3 w-3 text-purple-400" />
+              <span className="hidden sm:inline">Today</span>
+            </>
+          )}
+        </button>
+
+        <span className="shrink-0 rounded-full border border-slate-800 bg-[#141821] px-2 py-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
+          #{rank}
+        </span>
+      </div>
     </div>
   );
 }
@@ -98,6 +133,8 @@ export function TasksWidget({
   const [tab, setTab] = useState<"active" | "waiting">("active");
   const [expanded, setExpanded] = useState(false);
   const [learnNote, setLearnNote] = useState<string | null>(null);
+  const [schedulingId, setSchedulingId] = useState<string | null>(null);
+  const [scheduledMap, setScheduledMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setTasks(initialTasks);
@@ -162,6 +199,32 @@ export function TasksWidget({
     onMutate();
   }
 
+  async function handleScheduleToday(task: TaskItem) {
+    setSchedulingId(task.id);
+    try {
+      const res = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "schedule_today",
+          taskId: task.id,
+          title: task.title,
+          estimatedMinutes: task.estimatedMinutes,
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        const tLabel = json.timeLabel || "Added";
+        setScheduledMap((prev) => ({ ...prev, [task.id]: tLabel }));
+        setLearnNote(`Added "${task.title}" to Today's Schedule at ${tLabel}`);
+        setTimeout(() => setLearnNote(null), 4000);
+        onMutate();
+      }
+    } finally {
+      setSchedulingId(null);
+    }
+  }
+
   return (
     <section className="bento-card area-tasks flex flex-col p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -224,6 +287,9 @@ export function TasksWidget({
                     task={task}
                     rank={idx + 1}
                     onComplete={handleComplete}
+                    onScheduleToday={handleScheduleToday}
+                    scheduling={schedulingId === task.id}
+                    scheduledTime={scheduledMap[task.id]}
                   />
                 ))}
               </div>
