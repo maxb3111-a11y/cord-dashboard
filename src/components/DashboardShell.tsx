@@ -27,12 +27,30 @@ import { SystemGuideWidget } from "./SystemGuideWidget";
 
 type SectionFilter = "overview" | "tasks" | "vault" | "meals" | "comms" | "guide";
 
+const CACHE_KEY = "cord_dashboard_cache_v1";
+
 export function DashboardShell({ authRequired }: { authRequired: boolean }) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [section, setSection] = useState<SectionFilter>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Instant first paint from localStorage cache (stale-while-revalidate)
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as DashboardData;
+        if (parsed && Array.isArray(parsed.tasks)) {
+          setData(parsed);
+          setLoading(false);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const loadDashboard = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -41,12 +59,41 @@ export function DashboardShell({ authRequired }: { authRequired: boolean }) {
       if (res.ok) {
         const json = (await res.json()) as DashboardData;
         setData(json);
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(json));
+        } catch {
+          // Ignore quota errors
+        }
       }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
+
+  const handleOptimisticSchedule = useCallback(
+    (title: string, timeLabel: string) => {
+      setData((prev) => {
+        if (!prev) return prev;
+        const nextEvents = [
+          ...prev.events,
+          {
+            id: `opt-${Date.now()}`,
+            title,
+            start: timeLabel,
+            end: "",
+            location: "Scheduled from Tasks",
+          },
+        ];
+        const next = { ...prev, events: nextEvents };
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     loadDashboard();
@@ -268,6 +315,7 @@ export function DashboardShell({ authRequired }: { authRequired: boolean }) {
                 waitingTasks={data.waitingTasks}
                 maxVisible={5}
                 onViewAll={() => setSection("tasks")}
+                onScheduleOptimistic={handleOptimisticSchedule}
                 onMutate={() => loadDashboard()}
               />
               <VaultWidget
@@ -291,6 +339,7 @@ export function DashboardShell({ authRequired }: { authRequired: boolean }) {
               <TasksWidget
                 initialTasks={data.tasks}
                 waitingTasks={data.waitingTasks}
+                onScheduleOptimistic={handleOptimisticSchedule}
                 onMutate={() => loadDashboard()}
               />
             </div>

@@ -14,40 +14,49 @@ export async function POST(request: Request) {
     taskId?: string;
     title?: string;
     estimatedMinutes?: number;
+    startIso?: string;
+    timeLabel?: string;
     orderedIds?: string[];
     movedTask?: { title: string; fromRank: number; toRank: number };
   };
 
   if (body.action === "schedule_today" && body.title) {
-    // Pick the next clean 15-minute slot from now
-    const now = new Date();
-    const mins = now.getMinutes();
-    const rounded = Math.ceil((mins + 10) / 15) * 15;
-    const start = new Date(now);
-    start.setMinutes(rounded, 0, 0);
+    let start: Date;
+    if (body.startIso) {
+      start = new Date(body.startIso);
+    } else {
+      const now = new Date();
+      const rounded = Math.ceil((now.getMinutes() + 10) / 15) * 15;
+      start = new Date(now);
+      start.setMinutes(rounded, 0, 0);
+    }
 
     const durationMins = Math.max(15, Number(body.estimatedMinutes) || 15);
     const end = new Date(start.getTime() + durationMins * 60_000);
-    const timeLabel = start.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "Europe/London",
-    });
+    const timeLabel =
+      body.timeLabel ||
+      start.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "Europe/London",
+      });
 
-    const cordRes = await postCordAction("create_event", {
-      title: body.title,
-      details: `Scheduled from C.O.R.D. Tasks (${durationMins}m)`,
-      dueDateIso: start.toISOString(),
-      endTimeIso: end.toISOString(),
-    });
-
-    if (isVaultConfigured()) {
-      await appendToDailyNote(
-        "Events & Schedule",
-        `- ${timeLabel} — **${body.title}** (${durationMins}m)`
-      );
-    }
+    // Run Google Calendar write and Obsidian daily log write in parallel
+    const [cordRes] = await Promise.all([
+      postCordAction("create_event", {
+        title: body.title,
+        details: `Scheduled from C.O.R.D. Tasks (${durationMins}m)`,
+        dueDateIso: start.toISOString(),
+        endTimeIso: end.toISOString(),
+      }),
+      isVaultConfigured()
+        ? appendToDailyNote(
+            "Events & Schedule",
+            `- ${timeLabel} — **${body.title}** (${durationMins}m)`
+          )
+        : Promise.resolve({ ok: true, path: "" }),
+    ]);
 
     return NextResponse.json({
       ok: cordRes.ok,
