@@ -6,11 +6,13 @@
   color-scheme: dark;
 }
 
+html,
 body {
   background-color: #0b0e14;
   color: #e2e8f0;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 .tabular-nums {
@@ -19,6 +21,8 @@ body {
 
 /* Obsidianite Bento Card */
 .bento-card {
+  min-width: 0;
+  overflow-x: hidden;
   background: linear-gradient(180deg, rgba(20, 24, 33, 0.96) 0%, rgba(15, 19, 27, 0.96) 100%);
   border: 1px solid rgba(148, 163, 184, 0.13);
   border-radius: 16px;
@@ -40,7 +44,7 @@ body {
 .bento-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     "capture"
     "tasks"

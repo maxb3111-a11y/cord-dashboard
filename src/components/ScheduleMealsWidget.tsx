@@ -149,6 +149,7 @@ export function MealsWidget({
                     </label>
                     <input
                       type="text"
+                      aria-label={`${day.dayLabel} ${slot}`}
                       value={rawVal}
                       placeholder="Not planned"
                       onChange={(e) =>
