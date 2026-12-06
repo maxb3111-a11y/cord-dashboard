@@ -10,6 +10,7 @@ import {
   Sparkles,
   ExternalLink,
   Wrench,
+  HardDrive,
 } from "lucide-react";
 
 function CopyCommand({ cmd }: { cmd: string }) {
@@ -102,28 +103,52 @@ export function SystemGuideWidget() {
 
           <div className="rounded-xl border border-slate-800 bg-[#0b0e14]/80 p-3">
             <p className="text-xs font-semibold text-white">
+              Samba NAS Mirror Backup
+            </p>
+            <p className="mt-0.5 break-all font-mono text-[11px] text-emerald-300">
+              Y:\Obsidian-Vault-Backup
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-[#0b0e14]/80 p-3">
+            <p className="text-xs font-semibold text-white">
               Local Dashboard Code
             </p>
             <p className="mt-0.5 break-all font-mono text-[11px] text-purple-300">
               C:\Users\Max\Downloads\Dashboard pro\gem\cord-dashboard
             </p>
           </div>
+
+          <div className="rounded-xl border border-slate-800 bg-[#0b0e14]/80 p-3">
+            <p className="text-xs font-semibold text-white">
+              Android Vault (GitSync)
+            </p>
+            <p className="mt-0.5 break-all font-mono text-[11px] text-amber-300">
+              Documents/Obsidian (.obsidian-mobile)
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* How to Ingest & Run agy */}
+      {/* How to Run agy Inside Obsidian */}
       <section className="bento-card p-5">
         <div className="mb-3 flex items-center gap-2">
           <Terminal className="h-4 w-4 text-emerald-400" />
           <h2 className="text-sm font-semibold text-white">
-            How to Run /ingest &amp; /health-check (agy CLI)
+            In-Obsidian AI (`agy`) &amp; Core Commands
           </h2>
         </div>
 
         <div className="space-y-2.5">
           <p className="text-xs text-slate-400">
-            1. Open PowerShell inside your Home Repo and launch{" "}
-            <code className="font-mono text-cyan-300">agy</code>:
+            Inside Obsidian, press{" "}
+            <code className="font-mono text-cyan-300">Ctrl+P</code> →{" "}
+            <code className="font-mono text-emerald-300">
+              Terminal: Open root directory in terminal: Integrated
+            </code>{" "}
+            to open your docked{" "}
+            <code className="font-mono text-cyan-300">Antigravity (agy)</code>{" "}
+            sidebar. External PowerShell fallback:
           </p>
           <CopyCommand cmd='cd "C:\Users\Max\Documents\Obsidian Vault"; agy' />
 
@@ -131,27 +156,27 @@ export function SystemGuideWidget() {
             {[
               [
                 "/ingest",
-                "Compiles unread files in raw-sources/ (incl. cord-captures/) into wiki/ via wiki-compiler",
+                "Updates AI-Status.md live, runs 70ms pre-check, drains video-queue/ only if present, and compiles unread raw-sources/ into wiki/",
               ],
               [
                 "/health-check",
-                "Audits wiki/ for broken wikilinks, orphans, and contradictions via vault-auditor",
+                "Updates AI-Status.md and audits wiki/ for broken wikilinks, orphans, and contradictions via vault-auditor",
               ],
               [
                 "/skills reload",
-                "Reloads custom skills from .agents/skills/ without restarting agy",
+                "Reloads Home Repo skills + official obsidian skills + addyosmani/agent-skills without restarting agy",
               ],
               [
-                '/add-dir "C:\\path\\to\\repo"',
-                "Attaches an external project repo from AGENTS.md to your session",
+                "System-Pipeline.canvas",
+                "Visual map of Capture → Video Bot → agy → Wiki → Android GitSync & Y: Backup with live AI-Status.md card",
+              ],
+              [
+                "Backup to Y: (Left Ribbon)",
+                "One-click Samba mirror via Commander + Terminal (External) running backup_to_samba.cmd",
               ],
               [
                 "Ctrl+P → Git: Pull",
-                "Instantly pulls new phone captures from GitHub into local Obsidian",
-              ],
-              [
-                "/schedule",
-                "Sets recurring weekly /health-check runs inside agy",
+                "Instantly pulls new phone / C.O.R.D. captures from GitHub into local Obsidian",
               ],
             ].map(([cmd, desc]) => (
               <div
@@ -178,6 +203,12 @@ export function SystemGuideWidget() {
             </h2>
           </div>
           <ul className="space-y-2 text-xs text-slate-300">
+            <li className="rounded-xl border border-slate-800 bg-[#0b0e14]/70 p-2.5">
+              <span className="font-mono text-rose-300">VIDEO_QUEUE</span> →
+              0-token stub in{" "}
+              <code className="font-mono">raw-sources/video-queue/</code>{" "}
+              (3-tier transcript + midpoint frame on <code className="font-mono">/ingest</code>)
+            </li>
             <li className="rounded-xl border border-slate-800 bg-[#0b0e14]/70 p-2.5">
               <span className="font-mono text-cyan-300">TASK</span> → Google
               Tasks + logs <code className="font-mono">- [ ]</code> in{" "}
@@ -210,13 +241,18 @@ export function SystemGuideWidget() {
           <div className="mb-3 flex items-center gap-2">
             <FolderTree className="h-4 w-4 text-amber-400" />
             <h2 className="text-sm font-semibold text-white">
-              Vault Folders &amp; Installed Tools
+              Vault Boundaries, Sync &amp; Stack
             </h2>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-300">
             <li>
+              <code className="font-mono text-rose-300">private/</code> —
+              Human-only no-AI zone (gitignored, excluded from Android &amp; AI)
+            </li>
+            <li>
               <code className="font-mono text-amber-300">raw-sources/</code> —
-              Read-only capture inbox (+ <code className="font-mono">cord-captures/</code>)
+              Read-only inbox (+ <code className="font-mono">cord-captures/</code>,{" "}
+              <code className="font-mono">video-queue/</code>)
             </li>
             <li>
               <code className="font-mono text-cyan-300">wiki/</code> — AI-owned
@@ -224,29 +260,46 @@ export function SystemGuideWidget() {
               <code className="font-mono">log.md</code>)
             </li>
             <li>
-              <code className="font-mono text-emerald-300">daily/</code> &amp;{" "}
-              <code className="font-mono text-purple-300">templates/</code> —
-              Daily Notes &amp; 1–10 effort ratings
+              <code className="font-mono text-emerald-300">AI-Status.md</code>{" "}
+              &amp; <code className="font-mono text-purple-300">System-Pipeline.canvas</code>{" "}
+              — Live AI run status &amp; workflow map
             </li>
             <li>
               <code className="font-mono text-slate-300">.agents/</code> —
-              Skills (<code className="font-mono">ingest</code>,{" "}
-              <code className="font-mono">health-check</code>) &amp; Agents (
-              <code className="font-mono">wiki-compiler</code>,{" "}
-              <code className="font-mono">vault-auditor</code>)
+              Skills &amp; Agents (+ official <code className="font-mono">obsidian</code>{" "}
+              skills plugin)
             </li>
           </ul>
 
-          <div className="mt-3 rounded-xl border border-slate-800 bg-[#0b0e14]/80 p-3">
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Wrench className="h-3.5 w-3.5 text-cyan-400" />
-              Obsidian Stack
+          <div className="mt-3 space-y-2">
+            <div className="rounded-xl border border-slate-800 bg-[#0b0e14]/80 p-3">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-white">
+                <HardDrive className="h-3.5 w-3.5 text-emerald-400" />
+                Android Sync &amp; Samba `Y:` Backup
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-400">
+                <strong className="text-slate-200">Android:</strong> GitSync
+                auto-syncs <code className="font-mono">maxb3111-a11y/home</code>{" "}
+                on Obsidian open/close (<code className="font-mono">.obsidian-mobile</code>).{" "}
+                <strong className="text-slate-200">NAS:</strong>{" "}
+                <code className="font-mono">robocopy /MIR</code> via 1-click
+                ribbon button + Task Scheduler (<code className="font-mono">Obsidian Samba Backup</code>{" "}
+                on logoff &amp; 22:00 daily).
+              </p>
             </div>
-            <p className="text-[11px] leading-relaxed text-slate-400">
-              Obsidianite + <code className="font-mono">vault-ui.css</code> ·
-              Git (2-min auto-pull) · Calendar · Tasks · Omnisearch · Tag
-              Wrangler · File Explorer Note Count · File Explorer++ · Iconize
-            </p>
+
+            <div className="rounded-xl border border-slate-800 bg-[#0b0e14]/80 p-3">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-white">
+                <Wrench className="h-3.5 w-3.5 text-cyan-400" />
+                Obsidian Stack
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-400">
+                Obsidianite + <code className="font-mono">vault-ui.css</code> ·
+                Terminal (agy + Y: Backup) · Commander · Git (2-min auto-pull) ·
+                Calendar · Tasks · Omnisearch · Tag Wrangler · File Explorer++ ·
+                Iconize
+              </p>
+            </div>
           </div>
         </section>
       </div>
