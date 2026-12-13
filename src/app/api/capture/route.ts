@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAuthenticated } from "@/lib/auth";
 import { postCordAction } from "@/lib/cord-api";
 import { classifyCaptureWithGemini } from "@/lib/gemini-router";
+import { extractStandaloneVideoUrls } from "@/lib/video-url";
 import { getPriorityMemoryPrompt } from "@/lib/priority-memory";
 import {
   appendToDailyNote,
@@ -10,9 +11,6 @@ import {
   writeVaultFile,
 } from "@/lib/github-vault";
 import type { CaptureRouteResult } from "@/lib/types";
-
-const VIDEO_URL_RE =
-  /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/|tiktok\.com\/|instagram\.com\/(?:reel|reels|p)\/)[^\s<>"']+/gi;
 
 export async function POST(request: Request) {
   if (!(await isAuthenticated())) {
@@ -35,13 +33,8 @@ export async function POST(request: Request) {
 
   // Zero-token fast path: queue standalone YouTube/TikTok/Instagram Reels links directly
   if (!body.imageBase64) {
-    const rawMatches = text.match(VIDEO_URL_RE) || [];
-    const videoUrls = Array.from(
-      new Set(rawMatches.map((u) => u.replace(/[.,);\]]+$/, "")))
-    );
-    let remainder = text;
-    for (const u of videoUrls) remainder = remainder.replace(u, "");
-    if (videoUrls.length > 0 && remainder.trim().length < 40) {
+    const videoUrls = extractStandaloneVideoUrls(text);
+    if (videoUrls.length > 0) {
       const queuedResults: CaptureRouteResult[] = [];
       for (const url of videoUrls) {
         const jobId = `vid_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;

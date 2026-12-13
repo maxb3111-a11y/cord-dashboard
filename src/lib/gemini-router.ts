@@ -96,7 +96,7 @@ ${text || "Analyze the attached screenshot and extract all tasks, events, email 
   return fallbackClassify(text);
 }
 
-function fallbackClassify(text: string): ClassifiedItem[] {
+export function fallbackClassify(text: string): ClassifiedItem[] {
   const lower = text.toLowerCase();
   if (/^(email|draft|reply|send email)/i.test(lower)) {
     return [

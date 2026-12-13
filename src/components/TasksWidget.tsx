@@ -25,8 +25,11 @@ import {
   CalendarPlus,
   Trophy,
   Sparkles,
+  Search,
+  X,
 } from "lucide-react";
 import type { TaskItem } from "@/lib/types";
+import { filterTasks, type DurationFilter } from "@/lib/task-filters";
 
 const SPARK_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 const SPARK_COLORS = ["#22d3ee", "#34d399", "#a855f7", "#fbbf24"];
@@ -196,6 +199,8 @@ export function TasksWidget({
 }) {
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
   const [tab, setTab] = useState<"active" | "waiting">("active");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [durationFilter, setDurationFilter] = useState<DurationFilter>("all");
   const [expanded, setExpanded] = useState(false);
   const [learnNote, setLearnNote] = useState<string | null>(null);
   const [completingIds, setCompletingIds] = useState<Record<string, boolean>>({});
@@ -214,10 +219,23 @@ export function TasksWidget({
     } catch {}
   }, []);
 
+  const isFiltering = searchQuery.trim().length > 0 || durationFilter !== "all";
+  const filteredTasks = filterTasks(tasks, {
+    query: searchQuery,
+    duration: durationFilter,
+  });
+  const filteredWaiting = filterTasks(waitingTasks, {
+    query: searchQuery,
+    duration: "all",
+  });
   const visibleTasks =
-    maxVisible && !expanded ? tasks.slice(0, maxVisible) : tasks;
+    maxVisible && !expanded && !isFiltering
+      ? filteredTasks.slice(0, maxVisible)
+      : filteredTasks;
   const hiddenCount =
-    maxVisible && !expanded ? Math.max(0, tasks.length - maxVisible) : 0;
+    maxVisible && !expanded && !isFiltering
+      ? Math.max(0, filteredTasks.length - maxVisible)
+      : 0;
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -227,6 +245,7 @@ export function TasksWidget({
   );
 
   async function handleDragEnd(event: DragEndEvent) {
+    if (isFiltering) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIdx = tasks.findIndex((t) => t.id === active.id);
@@ -388,6 +407,57 @@ export function TasksWidget({
         </div>
       </div>
 
+      {/* Search & Duration Filter Bar */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[140px] flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter tasks..."
+            aria-label="Filter tasks"
+            className="w-full rounded-lg border border-slate-800 bg-[#0b0e14]/90 py-1.5 pl-8 pr-7 text-xs text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/15"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear task filter"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+
+        {tab === "active" && (
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-[#0b0e14] p-0.5 font-mono text-[11px]">
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "quick", label: "≤15m" },
+                { id: "focus", label: "16–45m" },
+                { id: "deep", label: "45m+" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDurationFilter(opt.id)}
+                className={`whitespace-nowrap rounded-md px-2 py-1 transition ${
+                  durationFilter === opt.id
+                    ? "bg-cyan-500/20 text-cyan-200"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Achievement Banner */}
       {achievement && (
         <div className="animate-fade-slide-in mb-3 flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-purple-500/15 px-3 py-2 text-xs font-medium text-emerald-200">
@@ -397,9 +467,11 @@ export function TasksWidget({
       )}
 
       {tab === "active" ? (
-        tasks.length === 0 ? (
+        visibleTasks.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">
-            All caught up — drop a task in Quick Capture above.
+            {isFiltering
+              ? "No tasks match your current filter."
+              : "All caught up — drop a task in Quick Capture above."}
           </p>
         ) : (
           <DndContext
@@ -427,13 +499,15 @@ export function TasksWidget({
             </SortableContext>
           </DndContext>
         )
-      ) : waitingTasks.length === 0 ? (
+      ) : filteredWaiting.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">
-          Nothing pending in @waiting.
+          {searchQuery.trim()
+            ? "No @waiting tasks match your search."
+            : "Nothing pending in @waiting."}
         </p>
       ) : (
         <div className="space-y-2">
-          {waitingTasks.map((w) => (
+          {filteredWaiting.map((w) => (
             <div
               key={w.id}
               className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-sm text-amber-100"
@@ -460,6 +534,8 @@ export function TasksWidget({
       <p className="mt-3 font-mono text-[11px] text-slate-500">
         {learnNote ? (
           <span className="text-emerald-300">{learnNote}</span>
+        ) : isFiltering ? (
+          `Showing ${visibleTasks.length} of ${tasks.length} tasks · Clear filter to drag-reorder`
         ) : (
           "Drag handles to reprioritise · AI learns your order for future tasks"
         )}

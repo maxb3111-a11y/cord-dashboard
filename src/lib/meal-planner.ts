@@ -29,6 +29,19 @@ Recurring favourites:
 - Bacon & creme fraiche fresh pasta, Gochujang pork stir-fry noodles, Panang curry, Chicken red curry kit, Prawn pad thai, Tuna pasta bake
 `;
 
+export function validateMealPlanGuardrails(plan: WeeklyMealPlan): void {
+  const serialized = JSON.stringify(plan);
+  if (/mushy\s*peas/i.test(serialized)) {
+    throw new Error("Guardrail blocked mushy peas — click Generate again.");
+  }
+  const thursday = plan.days.find((d) => /^thu/i.test(d.day.trim()));
+  if (thursday && /ella'?s\s+lunch/i.test(thursday.lunch || "")) {
+    throw new Error(
+      "Guardrail blocked Ella's Lunch on Thursday — click Generate again."
+    );
+  }
+}
+
 export async function generateVaultMealPlan(params: {
   lockedDays?: Record<string, PlannedDay>;
   swapRequest?: { day: string; slot: "lunch" | "dinner"; note?: string };
@@ -120,15 +133,11 @@ ${historyText}`;
     throw new Error("Empty response from Gemini");
   }
 
-  // Hard server-side guardrail: strictly exclude mushy peas
-  if (/mushy\s*peas/i.test(rawText)) {
-    throw new Error("Guardrail blocked mushy peas — click Generate again.");
-  }
-
   const parsed = JSON.parse(rawText) as WeeklyMealPlan;
   if (!Array.isArray(parsed.days) || parsed.days.length === 0) {
     throw new Error("Invalid meal plan JSON structure");
   }
+  validateMealPlanGuardrails(parsed);
 
   return { plan: parsed, usedVaultHistory: Boolean(mealHub) };
 }

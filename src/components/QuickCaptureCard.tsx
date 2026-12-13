@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ImagePlus,
   Loader2,
@@ -8,8 +8,14 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  SpellCheck,
 } from "lucide-react";
 import type { CaptureRouteResult } from "@/lib/types";
+import {
+  applySpellingFix,
+  findSpellingSuggestions,
+  type SpellingSuggestion,
+} from "@/lib/spellcheck";
 
 interface Props {
   onCaptured: () => void;
@@ -23,6 +29,23 @@ export function QuickCaptureCard({ onCaptured }: Props) {
   const [results, setResults] = useState<CaptureRouteResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const spellingSuggestions = useMemo(
+    () => findSpellingSuggestions(text),
+    [text]
+  );
+
+  function handleApplySpelling(item: SpellingSuggestion) {
+    setText((prev) => applySpellingFix(prev, item));
+  }
+
+  function handleApplyAllSpelling() {
+    setText((prev) =>
+      spellingSuggestions.reduce(
+        (acc, item) => applySpellingFix(acc, item),
+        prev
+      )
+    );
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -118,6 +141,41 @@ export function QuickCaptureCard({ onCaptured }: Props) {
           placeholder='Drop a task, email to draft, calendar event, meal plan, link, or screenshot... e.g. "Email Sam about Brighton marina renewal tomorrow 10am"'
           className="w-full resize-none rounded-xl border border-slate-700/60 bg-[#0b0e14]/90 p-3.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/15"
         />
+
+        {spellingSuggestions.length > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+          >
+            <SpellCheck className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            <span className="font-mono text-[10px] uppercase text-amber-300">
+              Spellcheck:
+            </span>
+            {spellingSuggestions.map((item) => (
+              <button
+                key={item.word}
+                type="button"
+                onClick={() => handleApplySpelling(item)}
+                className="whitespace-nowrap rounded-md border border-amber-400/30 bg-[#0b0e14]/80 px-2 py-0.5 font-mono text-[11px] text-amber-100 transition hover:border-amber-300 hover:bg-amber-400/15"
+              >
+                <span className="line-through opacity-70">{item.word}</span> →{" "}
+                <span className="font-semibold text-emerald-300">
+                  {item.suggestion}
+                </span>
+              </button>
+            ))}
+            {spellingSuggestions.length > 1 && (
+              <button
+                type="button"
+                onClick={handleApplyAllSpelling}
+                className="ml-auto whitespace-nowrap rounded-md bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-100 transition hover:bg-amber-400/30"
+              >
+                Fix all
+              </button>
+            )}
+          </div>
+        )}
 
         {imagePreview && (
           <div className="relative inline-flex items-center gap-3 rounded-xl border border-slate-700/70 bg-[#0b0e14] p-2 pr-8">
